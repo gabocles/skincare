@@ -297,7 +297,7 @@
                     "text_C373zj": {
                       "type": "text",
                       "settings": {
-                        "text": "<h1>{{ closest.product.title }}</h1>",
+                        "text": "<h2>{{ closest.product.title }}</h2>",
                         "width": "100%",
                         "max_width": "normal",
                         "alignment": "left",

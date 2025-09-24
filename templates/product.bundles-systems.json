@@ -676,7 +676,7 @@
                     "text_j4RAyy": {
                       "type": "text",
                       "settings": {
-                        "text": "<h1>Subtitle</h1>",
+                        "text": "<h2>Subtitle</h2>",
                         "width": "fit-content",
                         "max_width": "normal",
                         "alignment": "left",
@@ -700,8 +700,9 @@
                     },
                     "text_gJNTmH": {
                       "type": "text",
+                      "disabled": true,
                       "settings": {
-                        "text": "<h1>{{ closest.product.title }}</h1>",
+                        "text": "<h2>{{ closest.product.title }}</h2>",
                         "width": "100%",
                         "max_width": "normal",
                         "alignment": "left",
@@ -733,7 +734,7 @@
                   "type": "text",
                   "disabled": true,
                   "settings": {
-                    "text": "<h1>{{ closest.product.title }}</h1>",
+                    "text": "<h2>{{ closest.product.title }}</h2>",
                     "width": "100%",
                     "max_width": "normal",
                     "alignment": "left",
