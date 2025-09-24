@@ -1,0 +1,660 @@
+{% doc %}
+  @prompt
+    A sticky add to cart that follows on the bottom of the screen. Fully editable from size, to color. Associated with the product that is on the page., make sure it stays above all other sections when it scrolls down. I see it getting hidden by other sections
+
+{% enddoc %}
+{% assign ai_gen_id = block.id | replace: '_', '' | downcase %}
+
+{% style %}
+  .ai-sticky-cart-{{ ai_gen_id }} {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    background-color: {{ block.settings.background_color }};
+    border-top: {{ block.settings.border_width }}px solid {{ block.settings.border_color }};
+    padding: {{ block.settings.padding }}px;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+    transform: translateY(100%);
+    transition: transform 0.3s ease;
+  }
+
+  .ai-sticky-cart-{{ ai_gen_id }}.visible {
+    transform: translateY(0);
+  }
+
+  .ai-sticky-cart-content-{{ ai_gen_id }} {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 1200px;
+    margin: 0 auto;
+    gap: 16px;
+  }
+
+  .ai-sticky-cart-product-{{ ai_gen_id }} {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ai-sticky-cart-image-{{ ai_gen_id }} {
+    width: {{ block.settings.image_size }}px;
+    height: {{ block.settings.image_size }}px;
+    border-radius: {{ block.settings.image_border_radius }}px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .ai-sticky-cart-image-{{ ai_gen_id }} img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .ai-sticky-cart-image-placeholder-{{ ai_gen_id }} {
+    width: 100%;
+    height: 100%;
+    background-color: #f4f4f4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ai-sticky-cart-image-placeholder-{{ ai_gen_id }} svg {
+    width: 60%;
+    height: 60%;
+    opacity: 0.5;
+  }
+
+  .ai-sticky-cart-info-{{ ai_gen_id }} {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ai-sticky-cart-title-{{ ai_gen_id }} {
+    font-size: {{ block.settings.title_size }}px;
+    font-weight: 600;
+    color: {{ block.settings.text_color }};
+    margin: 0 0 4px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ai-sticky-cart-price-{{ ai_gen_id }} {
+    font-size: {{ block.settings.price_size }}px;
+    color: {{ block.settings.price_color }};
+    margin: 0;
+  }
+
+  .ai-sticky-cart-actions-{{ ai_gen_id }} {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .ai-sticky-cart-quantity-{{ ai_gen_id }} {
+    display: flex;
+    align-items: center;
+    border: 1px solid {{ block.settings.quantity_border_color }};
+    border-radius: {{ block.settings.quantity_border_radius }}px;
+    background-color: {{ block.settings.quantity_background_color }};
+  }
+
+  .ai-sticky-cart-quantity-btn-{{ ai_gen_id }} {
+    background: none;
+    border: none;
+    padding: 8px 12px;
+    cursor: pointer;
+    color: {{ block.settings.text_color }};
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .ai-sticky-cart-quantity-input-{{ ai_gen_id }} {
+    border: none;
+    background: none;
+    text-align: center;
+    width: 40px;
+    padding: 8px 4px;
+    color: {{ block.settings.text_color }};
+    font-size: 14px;
+  }
+
+  .ai-sticky-cart-button-{{ ai_gen_id }} {
+    background-color: {{ block.settings.button_color }};
+    color: {{ block.settings.button_text_color }};
+    border: none;
+    padding: {{ block.settings.button_padding }}px {{ block.settings.button_padding | times: 1.5 }}px;
+    border-radius: {{ block.settings.button_border_radius }}px;
+    font-size: {{ block.settings.button_text_size }}px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    white-space: nowrap;
+    position: relative;
+    z-index: 1;
+  }
+
+  .ai-sticky-cart-button-{{ ai_gen_id }}:hover {
+    background-color: {{ block.settings.button_hover_color }};
+  }
+
+  .ai-sticky-cart-button-{{ ai_gen_id }}:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .ai-sticky-cart-close-{{ ai_gen_id }} {
+    background: none;
+    border: none;
+    padding: 8px;
+    cursor: pointer;
+    color: {{ block.settings.text_color }};
+    opacity: 0.7;
+    transition: opacity 0.3s ease;position: relative;
+    z-index: 1;
+  }
+
+  .ai-sticky-cart-close-{{ ai_gen_id }}:hover {
+    opacity: 1;
+  }
+
+  body.ai-sticky-cart-visible-{{ ai_gen_id }} {
+    padding-bottom: calc({{ block.settings.padding | times: 2 }}px + {{ block.settings.image_size }}px + {{ block.settings.border_width }}px);
+  }
+
+  @media screen and (max-width: 768px) {
+    .ai-sticky-cart-content-{{ ai_gen_id }} {
+      padding: 0 16px;
+    }
+
+    .ai-sticky-cart-title-{{ ai_gen_id }} {
+      font-size: {{ block.settings.title_size | times: 0.9 }}px;
+    }
+
+    .ai-sticky-cart-price-{{ ai_gen_id }} {
+      font-size: {{ block.settings.price_size | times: 0.9 }}px;
+    }
+
+    .ai-sticky-cart-button-{{ ai_gen_id }} {
+      font-size: {{ block.settings.button_text_size | times: 0.9 }}px;padding: {{ block.settings.button_padding | times: 0.8 }}px {{ block.settings.button_padding | times: 1.2 }}px;
+    }
+
+    body.ai-sticky-cart-visible-{{ ai_gen_id }} {
+      padding-bottom: calc({{ block.settings.padding | times: 2.5 }}px + {{ block.settings.image_size | times: 0.8 }}px + {{ block.settings.border_width }}px);
+    }
+  }
+
+  @media screen and (max-width: 480px) {
+    .ai-sticky-cart-info-{{ ai_gen_id }} {
+      display: none;
+    }
+
+    .ai-sticky-cart-actions-{{ ai_gen_id }} {
+      flex: 1;
+      justify-content: space-between;
+    }
+  }
+
+  .ai-sticky-cart-backdrop-{{ ai_gen_id }} {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 0;
+    background-color: {{ block.settings.background_color }};
+    z-index: 9998;
+    transition: height 0.3s ease;
+  }
+
+  .ai-sticky-cart-backdrop-{{ ai_gen_id }}.visible {
+    height: calc({{ block.settings.padding | times: 2 }}px + {{ block.settings.image_size }}px + {{ block.settings.border_width }}px);
+  }
+{% endstyle %}
+
+<div class="ai-sticky-cart-backdrop-{{ ai_gen_id }}"></div>
+
+<sticky-add-to-cart-{{ ai_gen_id }}
+  class="ai-sticky-cart-{{ ai_gen_id }}"
+  data-product-id="{{ product.id }}"
+  data-show-threshold="{{ block.settings.show_threshold }}"
+  {{ block.shopify_attributes }}
+>
+  <div class="ai-sticky-cart-content-{{ ai_gen_id }}">
+    <div class="ai-sticky-cart-product-{{ ai_gen_id }}"><div class="ai-sticky-cart-image-{{ ai_gen_id }}">
+        {% if product.featured_image %}
+          <img
+            src="{{ product.featured_image | image_url: width: 200}}"
+            alt="{{ product.featured_image.alt | escape }}"
+            loading="lazy"
+            width="200"
+            height="200"
+          >
+        {% else %}
+          <div class="ai-sticky-cart-image-placeholder-{{ ai_gen_id }}">
+            {{ 'product-1' | placeholder_svg_tag }}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="ai-sticky-cart-info-{{ ai_gen_id }}">
+        <h3 class="ai-sticky-cart-title-{{ ai_gen_id }}">
+          {{ product.title | default: 'Product Title' }}
+        </h3>
+        <div class="ai-sticky-cart-price-{{ ai_gen_id }}">
+          {% if product.price %}
+            {{ product.price | money }}
+          {% else %}
+            $0.00
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="ai-sticky-cart-actions-{{ ai_gen_id }}">
+      {% if block.settings.show_quantity %}
+        <div class="ai-sticky-cart-quantity-{{ ai_gen_id }}">
+          <button
+            type="button"
+            class="ai-sticky-cart-quantity-btn-{{ ai_gen_id }}"
+            data-action="decrease"
+            aria-label="Decrease quantity"
+          >
+            −
+          </button>
+          <input
+            type="number"
+            class="ai-sticky-cart-quantity-input-{{ ai_gen_id }}"
+            value="1"
+            min="1"
+            aria-label="Quantity"
+          >
+          <button
+            type="button"
+            class="ai-sticky-cart-quantity-btn-{{ ai_gen_id }}"
+            data-action="increase"
+            aria-label="Increase quantity"
+          >
+            +
+          </button>
+        </div>
+      {% endif %}
+
+      <button
+        type="button"
+        class="ai-sticky-cart-button-{{ ai_gen_id }}"
+        data-add-to-cart
+      >
+        {{ block.settings.button_text }}
+      </button>
+
+      {% if block.settings.show_close_button %}
+        <button
+          type="button"
+          class="ai-sticky-cart-close-{{ ai_gen_id }}"
+          data-closearia-label="Close sticky cart"
+        ><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      {% endif %}
+    </div>
+  </div>
+</sticky-add-to-cart-{{ ai_gen_id }}>
+
+<script>
+  (function() {
+    class StickyAddToCart{{ ai_gen_id }} extends HTMLElement {
+      constructor() {
+        super();
+        this.isVisible = false;
+        this.showThreshold = parseInt(this.dataset.showThreshold) || 300;
+        this.productId = this.dataset.productId;
+        this.backdrop = document.querySelector('.ai-sticky-cart-backdrop-{{ ai_gen_id }}');
+      }
+
+      connectedCallback() {
+        this.setupEventListeners();
+        this.handleScroll();
+      }
+
+      setupEventListeners() {
+        window.addEventListener('scroll', this.handleScroll.bind(this));
+
+        const quantityInput = this.querySelector('.ai-sticky-cart-quantity-input-{{ ai_gen_id }}');
+        const quantityBtns = this.querySelectorAll('.ai-sticky-cart-quantity-btn-{{ ai_gen_id }}');
+        const addToCartBtn = this.querySelector('.ai-sticky-cart-button-{{ ai_gen_id }}');
+        const closeBtn = this.querySelector('.ai-sticky-cart-close-{{ ai_gen_id }}');
+
+        if (quantityBtns.length > 0 && quantityInput) {
+          quantityBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              const action = e.target.dataset.action;
+              let currentValue = parseInt(quantityInput.value) || 1;
+
+              if (action === 'increase') {
+                currentValue++;
+              } else if (action === 'decrease' && currentValue > 1) {
+                currentValue--;
+              }
+
+              quantityInput.value = currentValue;
+            });
+          });
+
+          quantityInput.addEventListener('change', (e) => {
+            const value = parseInt(e.target.value) || 1;
+            if (value < 1) {
+              e.target.value = 1;
+            }
+          });
+        }
+
+        if (addToCartBtn) {
+          addToCartBtn.addEventListener('click', this.handleAddToCart.bind(this));
+        }
+
+        if (closeBtn) {
+          closeBtn.addEventListener('click', this.hide.bind(this));
+        }
+      }
+
+      handleScroll() {
+        const scrollY = window.scrollY;
+        const shouldShow = scrollY > this.showThreshold;
+
+        if (shouldShow && !this.isVisible) {
+          this.show();
+        } else if (!shouldShow && this.isVisible) {
+          this.hide();
+        }
+      }
+
+      show() {
+        this.isVisible = true;
+        this.classList.add('visible');
+        if (this.backdrop) {
+          this.backdrop.classList.add('visible');
+        }
+        document.body.classList.add('ai-sticky-cart-visible-{{ ai_gen_id }}');
+      }
+
+      hide() {
+        this.isVisible = false;
+        this.classList.remove('visible');
+        if (this.backdrop) {
+          this.backdrop.classList.remove('visible');
+        }
+        document.body.classList.remove('ai-sticky-cart-visible-{{ ai_gen_id }}');
+      }
+
+      async handleAddToCart() {
+        const addToCartBtn = this.querySelector('.ai-sticky-cart-button-{{ ai_gen_id }}');
+        const quantityInput = this.querySelector('.ai-sticky-cart-quantity-input-{{ ai_gen_id }}');
+        const quantity = quantityInput ? parseInt(quantityInput.value) || 1 : 1;
+
+        if (!this.productId) return;
+
+        addToCartBtn.disabled = true;
+        const originalText = addToCartBtn.textContent;
+        addToCartBtn.textContent = 'Adding...';
+
+        try {
+          const formData = new FormData();
+          formData.append('id', this.productId);
+          formData.append('quantity', quantity);
+
+          const response = await fetch('/cart/add.js', {
+            method: 'POST',
+            body: formData
+          });
+
+          if (response.ok) {
+            addToCartBtn.textContent = 'Added!';
+            
+            window.dispatchEvent(new CustomEvent('cart:updated'));
+            
+            setTimeout(() => {
+              addToCartBtn.textContent = originalText;
+              addToCartBtn.disabled = false;
+            }, 2000);
+          } else {
+            throw new Error('Failed to add to cart');
+          }
+        } catch (error) {
+          console.error('Error adding to cart:', error);
+          addToCartBtn.textContent = 'Error';
+          setTimeout(() => {
+            addToCartBtn.textContent = originalText;
+            addToCartBtn.disabled = false;
+          }, 2000);
+        }
+      }
+    }
+
+    customElements.define('sticky-add-to-cart-{{ ai_gen_id }}', StickyAddToCart{{ ai_gen_id }});
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Sticky Add to Cart",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Behavior"
+    },
+    {
+      "type": "range",
+      "id": "show_threshold",
+      "min": 100,
+      "max": 1000,
+      "step": 50,
+      "unit": "px",
+      "label": "Show after scrolling",
+      "default": 300
+    },
+    {
+      "type": "checkbox",
+      "id": "show_quantity",
+      "label": "Show quantity selector",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_close_button",
+      "label": "Show close button",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Button"
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button text",
+      "default": "Add to Cart"
+    },
+    {
+      "type": "color",
+      "id": "button_color",
+      "label": "Button color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_color",
+      "label": "Button hover color",
+      "default": "#333333"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "button_text_size",
+      "min": 12,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Button text size",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "button_padding",
+      "min": 8,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "label": "Button padding",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "button_border_radius",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Button border radius",
+      "default": 8
+    },
+    {
+      "type": "header",
+      "content": "Container Style"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "price_color",
+      "label": "Price color",
+      "default": "#666666"
+    },
+    {
+      "type": "color",
+      "id": "border_color",
+      "label": "Border color",
+      "default": "#e6e6e6"
+    },
+    {
+      "type": "range",
+      "id": "border_width",
+      "min": 0,
+      "max": 5,
+      "step": 1,
+      "unit": "px",
+      "label": "Border width",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "padding",
+      "min": 10,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "label": "Container padding",
+      "default": 16
+    },
+    {
+      "type": "header",
+      "content": "Product Info"
+    },
+    {
+      "type": "range",
+      "id": "image_size",
+      "min": 40,
+      "max": 80,
+      "step": 5,
+      "unit": "px",
+      "label": "Product image size",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "image_border_radius",
+      "min": 0,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "label": "Image border radius",
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "title_size",
+      "min": 12,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Product title size",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "price_size",
+      "min": 12,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "label": "Price size",
+      "default": 14
+    },
+    {
+      "type": "header",
+      "content": "Quantity Selector"
+    },
+    {
+      "type": "color",
+      "id": "quantity_background_color",
+      "label": "Quantity background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "quantity_border_color",
+      "label": "Quantity border color",
+      "default": "#e6e6e6"
+    },
+    {
+      "type": "range",
+      "id": "quantity_border_radius",
+      "min": 0,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "label": "Quantity border radius",
+      "default": 6
+    }
+  ],
+  "presets": [
+    {
+      "name": "Sticky Add to Cart"
+    }
+  ],
+  "tag": null
+}
+{% endschema %}

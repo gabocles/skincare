@@ -1,0 +1,390 @@
+{% doc %}
+  @prompt
+    animated circle that highlights a certain percentage as the user scrolls. I set the percentage from 1-100 (100 being full)
+
+{% enddoc %}
+{% assign ai_gen_id = block.id | replace: '_', '' | downcase %}
+
+{% style %}
+  .ai-progress-circle-{{ ai_gen_id }} {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: {{ block.settings.padding }}px;
+    background-color: {{ block.settings.background_color }};
+    border-radius: {{ block.settings.border_radius }}px;
+  }
+
+  .ai-progress-circle__container-{{ ai_gen_id }} {
+    position: relative;
+    width: {{ block.settings.circle_size }}px;
+    height: {{ block.settings.circle_size }}px;
+    margin-bottom: 20px;
+  }
+
+  .ai-progress-circle__svg-{{ ai_gen_id }} {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .ai-progress-circle__track-{{ ai_gen_id }} {
+    fill: none;
+    stroke: {{ block.settings.track_color }};
+    stroke-width: {{ block.settings.stroke_width }};
+  }
+
+  .ai-progress-circle__progress-{{ ai_gen_id }} {
+    fill: none;
+    stroke: {{ block.settings.progress_color }};
+    stroke-width: {{ block.settings.stroke_width }};
+    stroke-linecap: round;
+    stroke-dasharray: 0 1000;
+    transition: stroke-dasharray 1.5s ease-in-out;
+  }
+
+  .ai-progress-circle__content-{{ ai_gen_id }} {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+
+  .ai-progress-circle__percentage-{{ ai_gen_id }} {
+    font-size: {{ block.settings.percentage_size }}px;
+    font-weight: 700;
+    color: {{ block.settings.text_color }};
+    margin: 0;
+    line-height: 1;
+  }
+
+  .ai-progress-circle__label-{{ ai_gen_id }} {
+    font-size: {{ block.settings.label_size }}px;
+    color: {{ block.settings.text_color }};
+    margin: 5px 0 0;
+    opacity: 0.8;
+  }
+
+  .ai-progress-circle__title-{{ ai_gen_id }} {
+    font-size: {{ block.settings.title_size }}px;
+    color: {{ block.settings.text_color }};
+    margin: 0 0 10px;
+    text-align: center;
+  }
+
+  .ai-progress-circle__description-{{ ai_gen_id }} {
+    font-size: {{ block.settings.description_size }}px;
+    color: {{ block.settings.text_color }};
+    margin: 10px 0 0;
+    text-align: center;
+    opacity: 0.9;
+  }
+
+  @media screen and (max-width: 749px) {
+    .ai-progress-circle__container-{{ ai_gen_id }} {
+      width: {{ block.settings.circle_size | times: 0.8 }}px;
+      height: {{ block.settings.circle_size | times: 0.8 }}px;
+    }
+
+    .ai-progress-circle__percentage-{{ ai_gen_id }} {
+      font-size: {{ block.settings.percentage_size | times: 0.8 }}px;
+    }
+
+    .ai-progress-circle__label-{{ ai_gen_id }} {
+      font-size: {{ block.settings.label_size | times: 0.8 }}px;
+    }
+  }
+{% endstyle %}
+
+<progress-circle-{{ ai_gen_id }}
+  class="ai-progress-circle-{{ ai_gen_id }}"
+  data-percentage="{{ block.settings.percentage }}"
+  data-animation-delay="{{ block.settings.animation_delay }}"
+  {{ block.shopify_attributes }}
+>
+  {% if block.settings.title != blank %}
+    <h3 class="ai-progress-circle__title-{{ ai_gen_id }}">{{ block.settings.title }}</h3>
+  {% endif %}
+
+  <div class="ai-progress-circle__container-{{ ai_gen_id }}">
+    <svg class="ai-progress-circle__svg-{{ ai_gen_id }}" viewBox="0 0 100 100">
+      <circle
+        class="ai-progress-circle__track-{{ ai_gen_id }}"
+        cx="50"
+        cy="50"
+        r="45"
+      ></circle>
+      <circle
+        class="ai-progress-circle__progress-{{ ai_gen_id }}"
+        cx="50"
+        cy="50"
+        r="45"></circle>
+    </svg>
+    
+    <div class="ai-progress-circle__content-{{ ai_gen_id }}">
+      <div class="ai-progress-circle__percentage-{{ ai_gen_id }}">0%</div>
+      {% if block.settings.label != blank %}
+        <div class="ai-progress-circle__label-{{ ai_gen_id }}">{{ block.settings.label }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if block.settings.description != blank %}
+    <div class="ai-progress-circle__description-{{ ai_gen_id }}">{{ block.settings.description }}</div>
+  {% endif %}
+</progress-circle-{{ ai_gen_id }}>
+
+<script>
+  (function() {
+    class ProgressCircle{{ ai_gen_id }} extends HTMLElement {
+      constructor() {
+        super();
+        this.percentage = parseInt(this.dataset.percentage) || 0;
+        this.animationDelay = parseInt(this.dataset.animationDelay) || 0;
+        this.hasAnimated = false;
+      }
+
+      connectedCallback() {
+        this.progressCircle = this.querySelector('.ai-progress-circle__progress-{{ ai_gen_id }}');
+        this.percentageElement = this.querySelector('.ai-progress-circle__percentage-{{ ai_gen_id }}');
+        this.radius = 45;
+        this.circumference = 2 * Math.PI * this.radius;
+        
+        this.setupCircle();
+        this.setupIntersectionObserver();
+      }
+
+      setupCircle() {
+        this.progressCircle.style.strokeDasharray = `0 ${this.circumference}`;
+      }
+
+      setupIntersectionObserver() {
+        const options = {
+          threshold: 0.3,
+          rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting && !this.hasAnimated) {
+              setTimeout(() => {
+                this.animateProgress();
+              }, this.animationDelay);
+              this.hasAnimated = true;
+            }
+          });
+        }, options);
+
+        observer.observe(this);
+      }
+
+      animateProgress() {
+        const targetPercentage = Math.min(Math.max(this.percentage, 0), 100);
+        const progressLength = (targetPercentage / 100) * this.circumference;
+        
+        this.progressCircle.style.strokeDasharray = `${progressLength} ${this.circumference}`;
+        
+        this.animateCounter(0, targetPercentage, 1500);
+      }
+
+      animateCounter(start, end, duration) {
+        const startTime = performance.now();
+        
+        const updateCounter = (currentTime) => {
+          const elapsed = currentTime - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          
+          const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+          const current = Math.round(start + (end - start) * easeOutQuart);
+          
+          this.percentageElement.textContent = `${current}%`;
+          
+          if (progress < 1) {
+            requestAnimationFrame(updateCounter);
+          }
+        };
+        
+        requestAnimationFrame(updateCounter);
+      }
+    }
+
+    customElements.define('progress-circle-{{ ai_gen_id }}', ProgressCircle{{ ai_gen_id }});
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Progress Circle",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Content"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "Our Progress"
+    },
+    {
+      "type": "range",
+      "id": "percentage",
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "label": "Percentage",
+      "default": 75
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Label",
+      "default": "Complete"
+    },
+    {
+      "type": "textarea",
+      "id": "description",
+      "label": "Description",
+      "default": "Track our journey towards achieving our goals."
+    },
+    {
+      "type": "header",
+      "content": "Circle Style"
+    },
+    {
+      "type": "range",
+      "id": "circle_size",
+      "min": 100,
+      "max": 300,
+      "step": 10,
+      "unit": "px",
+      "label": "Circle size",
+      "default": 200
+    },
+    {
+      "type": "range",
+      "id": "stroke_width",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "unit": "px",
+      "label": "Stroke width",
+      "default": 6
+    },
+    {
+      "type": "color",
+      "id": "track_color",
+      "label": "Track color",
+      "default": "#e6e6e6"
+    },
+    {
+      "type": "color",
+      "id": "progress_color",
+      "label": "Progress color",
+      "default": "#000f9f"
+    },
+    {
+      "type": "header",
+      "content": "Typography"
+    },
+    {
+      "type": "range",
+      "id": "title_size",
+      "min": 14,
+      "max": 32,
+      "step": 2,
+      "unit": "px",
+      "label": "Title size",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "percentage_size",
+      "min": 16,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "label": "Percentage size",
+      "default": 32
+    },
+    {
+      "type": "range",
+      "id": "label_size",
+      "min": 10,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Label size",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "description_size",
+      "min": 12,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "label": "Description size",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "padding",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "min": 0,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "label": "Border radius",
+      "default": 8
+    },
+    {
+      "type": "header",
+      "content": "Animation"
+    },
+    {
+      "type": "range",
+      "id": "animation_delay",
+      "min": 0,
+      "max": 2000,
+      "step": 100,
+      "unit": "ms",
+      "label": "Animation delay",
+      "default": 200
+    }
+  ],
+  "presets": [
+    {
+      "name": "Progress Circle"
+    }
+  ]
+}
+{% endschema %}
