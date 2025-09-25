@@ -119,3 +119,10 @@
     content="{{ page_description | escape }}"
   >
 {% endif %}
+
+{%- comment -%}
+  Prevent indexing of password pages and other sensitive content
+{%- endcomment -%}
+{%- if request.page_type == 'password' -%}
+  <meta name="robots" content="noindex, nofollow">
+{%- endif -%}

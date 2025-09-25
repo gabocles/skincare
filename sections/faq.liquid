@@ -1,0 +1,271 @@
+{%- comment -%}
+  Renders a FAQ section with schema markup for better SEO
+  Accepts:
+  - section: {Object} Section object
+{%- endcomment -%}
+
+<div
+  class="faq-section faq-section--{{ section.id }} border-style spacing-style{% if section.settings.inherit_color_scheme == false %} color-{{ section.settings.color_scheme }}{% endif %}"
+  style="
+    {% render 'spacing-style', settings: section.settings %}
+    {% render 'border-override', settings: section.settings %}
+  "
+  {{ section.shopify_attributes }}
+>
+  {%- if section.settings.heading != blank -%}
+    <h2 class="faq-section__heading">{{ section.settings.heading }}</h2>
+  {%- endif -%}
+
+  <div class="faq-section__content">
+    {%- for block in section.blocks -%}
+      {%- case block.type -%}
+        {%- when '_faq-item' -%}
+          <details class="faq-item" {{ block.shopify_attributes }}>
+            <summary class="faq-item__question">
+              {{ block.settings.question }}
+              <span class="faq-item__icon">
+                {{- 'icon-caret.svg' | inline_asset_content -}}
+              </span>
+            </summary>
+            
+            <div class="faq-item__answer">
+              {{ block.settings.answer }}
+            </div>
+          </details>
+      {%- endcase -%}
+    {%- endfor -%}
+  </div>
+</div>
+
+{%- comment -%}
+  Generate FAQ Schema Markup
+{%- endcomment -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {%- for block in section.blocks -%}
+      {%- if block.type == '_faq-item' -%}
+        {
+          "@type": "Question",
+          "name": {{ block.settings.question | json }},
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": {{ block.settings.answer | strip_html | json }}
+          }
+        }{%- unless forloop.last -%},{%- endunless -%}
+      {%- endif -%}
+    {%- endfor -%}
+  ]
+}
+</script>
+
+{% stylesheet %}
+  .faq-section {
+    width: 100%;
+  }
+
+  .faq-section__heading {
+    margin-bottom: var(--margin-md);
+    text-align: center;
+  }
+
+  .faq-section__content {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .faq-item {
+    border-bottom: 1px solid var(--color-border);
+    padding: var(--padding-md) 0;
+  }
+
+  .faq-item:last-child {
+    border-bottom: none;
+  }
+
+  .faq-item__question {
+    font-weight: 600;
+    margin-bottom: var(--margin-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .faq-item__question:hover {
+    color: var(--color-accent);
+  }
+
+  .faq-item__answer {
+    margin-top: var(--margin-sm);
+    line-height: 1.6;
+  }
+
+  .faq-item__icon {
+    transition: transform 0.3s ease;
+  }
+
+  .faq-item[open] .faq-item__icon {
+    transform: rotate(180deg);
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "FAQ Section",
+  "tag": "section",
+  "class": "faq-section",
+  "blocks": [
+    {
+      "type": "_faq-item"
+    }
+  ],
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Section Heading",
+      "default": "Frequently Asked Questions"
+    },
+    {
+      "type": "checkbox",
+      "id": "inherit_color_scheme",
+      "label": "Inherit color scheme",
+      "default": true
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "Color scheme",
+      "default": "scheme-1",
+      "visible_if": "{{ section.settings.inherit_color_scheme == false }}"
+    },
+    {
+      "type": "header",
+      "content": "Borders"
+    },
+    {
+      "type": "select",
+      "id": "border",
+      "label": "Style",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "solid",
+          "label": "Solid"
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "range",
+      "id": "border_width",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "label": "Thickness",
+      "default": 1,
+      "visible_if": "{{ section.settings.border != \"none\" }}"
+    },
+    {
+      "type": "range",
+      "id": "border_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "label": "Opacity",
+      "default": 100,
+      "visible_if": "{{ section.settings.border != \"none\" }}"
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "label": "Border radius",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "Padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "Top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "Bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-start",
+      "label": "Left",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-end",
+      "label": "Right",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 20
+    }
+  ],
+  "presets": [
+    {
+      "name": "FAQ Section",
+      "category": "Content",
+      "blocks": [
+        {
+          "type": "_faq-item",
+          "settings": {
+            "question": "How do I use this product?",
+            "answer": "<p>Apply a small amount to clean skin, gently massage in circular motions, and follow with your regular skincare routine.</p>"
+          }
+        },
+        {
+          "type": "_faq-item",
+          "settings": {
+            "question": "Is this product suitable for sensitive skin?",
+            "answer": "<p>Yes, this product is formulated for all skin types, including sensitive skin. However, we recommend doing a patch test first.</p>"
+          }
+        },
+        {
+          "type": "_faq-item",
+          "settings": {
+            "question": "How long does shipping take?",
+            "answer": "<p>Standard shipping takes 3-5 business days. Express shipping options are available at checkout.</p>"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

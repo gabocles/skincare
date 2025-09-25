@@ -322,7 +322,8 @@
                     "junip_junip_product_summary_LLYwWm": {
                       "type": "shopify://apps/junip/blocks/junip-product-summary/dc14f5a8-ed15-41b1-ad08-cfba23f9789b",
                       "settings": {
-                        "product": "{{closest.product}}"
+                        "product": "{{closest.product}}",
+                        "alignment": ""
                       }
                     },
                     "text_TbVMVm": {

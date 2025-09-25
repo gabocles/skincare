@@ -1,0 +1,108 @@
+{%- comment -%}
+  Renders an optimized image with proper alt text and compression
+  Accepts:
+  - image: {Object} Image object
+  - alt: {String} Alt text for the image
+  - width: {Number} Desired width
+  - height: {Number} Desired height
+  - class: {String} CSS classes
+  - loading: {String} Loading attribute (lazy, eager)
+  - sizes: {String} Responsive sizes
+{%- endcomment -%}
+
+{%- liquid
+  assign alt_text = alt | default: image.alt | default: ''
+  assign image_width = width | default: image.width
+  assign image_height = height | default: image.height
+  assign image_class = class | default: ''
+  assign loading_attr = loading | default: 'lazy'
+  assign responsive_sizes = sizes | default: '(min-width: 768px) 50vw, 100vw'
+  
+  # Generate optimized image URLs with compression
+  assign compressed_url = image | image_url: width: image_width, height: image_height, format: 'webp'
+  assign fallback_url = image | image_url: width: image_width, height: image_height, format: 'jpg'
+  
+  # Generate responsive image URLs
+  assign mobile_url = image | image_url: width: 400, format: 'webp'
+  assign tablet_url = image | image_url: width: 800, format: 'webp'
+  assign desktop_url = image | image_url: width: 1200, format: 'webp'
+%}
+
+<picture class="optimized-image {{ image_class }}">
+  <!-- WebP format for modern browsers -->
+  <source 
+    media="(max-width: 767px)" 
+    srcset="{{ mobile_url }}"
+    type="image/webp"
+  >
+  <source 
+    media="(max-width: 1023px)" 
+    srcset="{{ tablet_url }}"
+    type="image/webp"
+  >
+  <source 
+    media="(min-width: 1024px)" 
+    srcset="{{ desktop_url }}"
+    type="image/webp"
+  >
+  
+  <!-- Fallback for older browsers -->
+  <img
+    src="{{ fallback_url }}"
+    alt="{{ alt_text | escape }}"
+    width="{{ image_width }}"
+    height="{{ image_height }}"
+    loading="{{ loading_attr }}"
+    sizes="{{ responsive_sizes }}"
+    class="optimized-image__img"
+    onerror="this.onerror=null; this.src='{{ fallback_url }}'"
+  >
+</picture>
+
+{% stylesheet %}
+  .optimized-image {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  
+  .optimized-image__img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  
+  /* Lazy loading styles */
+  .optimized-image__img[loading="lazy"] {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  
+  .optimized-image__img[loading="lazy"].loaded {
+    opacity: 1;
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  // Lazy loading enhancement
+  document.addEventListener('DOMContentLoaded', function() {
+    const lazyImages = document.querySelectorAll('.optimized-image__img[loading="lazy"]');
+    
+    if ('IntersectionObserver' in window) {
+      const imageObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const img = entry.target;
+            img.classList.add('loaded');
+            observer.unobserve(img);
+          }
+        });
+      });
+      
+      lazyImages.forEach(img => imageObserver.observe(img));
+    } else {
+      // Fallback for older browsers
+      lazyImages.forEach(img => img.classList.add('loaded'));
+    }
+  });
+{% endjavascript %}

@@ -1,0 +1,147 @@
+{%- comment -%}
+  Renders an optimized product image with proper alt text and compression
+  Accepts:
+  - product: {Object} Product object
+  - image: {Object} Image object (optional, defaults to featured image)
+  - width: {Number} Desired width
+  - height: {Number} Desired height
+  - class: {String} CSS classes
+  - loading: {String} Loading attribute
+  - sizes: {String} Responsive sizes
+{%- endcomment -%}
+
+{%- liquid
+  assign product_image = image | default: product.featured_image
+  assign image_width = width | default: 600
+  assign image_height = height | default: 600
+  assign image_class = class | default: 'product-image'
+  assign loading_attr = loading | default: 'lazy'
+  assign responsive_sizes = sizes | default: '(min-width: 768px) 50vw, 100vw'
+  
+  # Generate optimized alt text
+  assign alt_text = product_image.alt | default: product.title | append: ' - Dr. Blair Rose Skincare'
+  
+  # Generate compressed image URLs
+  assign webp_url = product_image | image_url: width: image_width, height: image_height, format: 'webp'
+  assign jpg_url = product_image | image_url: width: image_width, height: image_height, format: 'jpg'
+  
+  # Generate responsive URLs
+  assign mobile_webp = product_image | image_url: width: 400, format: 'webp'
+  assign tablet_webp = product_image | image_url: width: 800, format: 'webp'
+  assign desktop_webp = product_image | image_url: width: 1200, format: 'webp'
+  
+  assign mobile_jpg = product_image | image_url: width: 400, format: 'jpg'
+  assign tablet_jpg = product_image | image_url: width: 800, format: 'jpg'
+  assign desktop_jpg = product_image | image_url: width: 1200, format: 'jpg'
+%}
+
+<picture class="product-image-optimized {{ image_class }}">
+  <!-- WebP format for modern browsers -->
+  <source 
+    media="(max-width: 767px)" 
+    srcset="{{ mobile_webp }}"
+    type="image/webp"
+  >
+  <source 
+    media="(max-width: 1023px)" 
+    srcset="{{ tablet_webp }}"
+    type="image/webp"
+  >
+  <source 
+    media="(min-width: 1024px)" 
+    srcset="{{ desktop_webp }}"
+    type="image/webp"
+  >
+  
+  <!-- Fallback for older browsers -->
+  <img
+    src="{{ jpg_url }}"
+    alt="{{ alt_text | escape }}"
+    width="{{ image_width }}"
+    height="{{ image_height }}"
+    loading="{{ loading_attr }}"
+    sizes="{{ responsive_sizes }}"
+    class="product-image-optimized__img"
+    data-product-id="{{ product.id }}"
+    data-image-id="{{ product_image.id }}"
+    onerror="this.onerror=null; this.src='{{ jpg_url }}'"
+  >
+</picture>
+
+{% stylesheet %}
+  .product-image-optimized {
+    display: block;
+    width: 100%;
+    height: auto;
+    position: relative;
+  }
+  
+  .product-image-optimized__img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: var(--border-radius, 8px);
+    transition: transform 0.3s ease, opacity 0.3s ease;
+  }
+  
+  .product-image-optimized__img:hover {
+    transform: scale(1.02);
+  }
+  
+  /* Loading states */
+  .product-image-optimized__img[loading="lazy"] {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  
+  .product-image-optimized__img[loading="lazy"].loaded {
+    opacity: 1;
+  }
+  
+  /* Placeholder while loading */
+  .product-image-optimized__img:not(.loaded) {
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: loading 1.5s infinite;
+  }
+  
+  @keyframes loading {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  // Enhanced lazy loading for product images
+  document.addEventListener('DOMContentLoaded', function() {
+    const productImages = document.querySelectorAll('.product-image-optimized__img[loading="lazy"]');
+    
+    if ('IntersectionObserver' in window) {
+      const imageObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const img = entry.target;
+            
+            // Add loaded class
+            img.classList.add('loaded');
+            
+            // Track image load event
+            img.addEventListener('load', function() {
+              console.log('Product image loaded:', this.dataset.productId);
+            });
+            
+            observer.unobserve(img);
+          }
+        });
+      }, {
+        rootMargin: '50px 0px',
+        threshold: 0.1
+      });
+      
+      productImages.forEach(img => imageObserver.observe(img));
+    } else {
+      // Fallback for older browsers
+      productImages.forEach(img => img.classList.add('loaded'));
+    }
+  });
+{% endjavascript %}

@@ -1,0 +1,39 @@
+{%- comment -%}
+  Renders a single FAQ item
+  Accepts:
+  - block: {Object} Block object
+{%- endcomment -%}
+
+<details class="faq-item" {{ block.shopify_attributes }}>
+  <summary class="faq-item__question">
+    {{ block.settings.question }}
+    <span class="faq-item__icon">
+      {{- 'icon-caret.svg' | inline_asset_content -}}
+    </span>
+  </summary>
+  
+  <div class="faq-item__answer">
+    {{ block.settings.answer }}
+  </div>
+</details>
+
+{% schema %}
+{
+  "name": "FAQ Item",
+  "tag": "div",
+  "settings": [
+    {
+      "type": "text",
+      "id": "question",
+      "label": "Question",
+      "default": "What is your return policy?"
+    },
+    {
+      "type": "richtext",
+      "id": "answer",
+      "label": "Answer",
+      "default": "<p>We offer a 30-day return policy for all products in their original condition.</p>"
+    }
+  ]
+}
+{% endschema %}

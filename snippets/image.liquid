@@ -1,5 +1,5 @@
 {%- doc -%}
-  Renders the <img> element using provided image object
+  Renders the <img> element using provided image object with optimization
 
   @param {object} image - image object
   @param {number} [height] - custom image height
@@ -7,26 +7,36 @@
   @param {string} [text_fallback] - text to display if image is blank
   @param {boolean} [unset_image_tag] - if true, ignores the image focal point
   @param {string} [style] - additional styles
+  @param {string} [alt] - custom alt text
+  @param {string} [loading] - loading attribute (lazy, eager)
 
   @example
   {% render 'image', image: product.featured_image, height: 300, class: 'product-image' %}
 {%- enddoc -%}
 {% if image != blank %}
   {% assign image_height = height | default: image.height %}
-  {% assign image_height_2x = height | default: image_height | times: 2 %}
-  {% assign image_height_3x = height | default: image_height | times: 3 %}
-
-  {% capture image_srcset -%}
-    {{ image | image_url: height: image_height }} 1x, {{ image | image_url: height: image_height_2x }} 2x, {{ image | image_url: height: image_height_3x }} 3x
-  {%- endcapture %}
-
-  {% assign style_value = style | default: '' %}
-
+  {% assign image_width = width | default: image.width %}
+  {% assign image_class = class | default: '' %}
+  {% assign image_style = style | default: '' %}
+  {% assign image_alt = alt | default: image.alt | default: '' %}
+  {% assign image_loading = loading | default: 'lazy' %}
+  
   {% if unset_image_tag %}
-    {% assign style_value = style_value | append: 'object-position: inherit;' %}
+    {% assign image_style = image_style | append: 'object-position: inherit;' %}
   {% endif %}
 
-  {{ image | image_url: height: image_height | image_tag: class: class, srcset: image_srcset, style: style_value }}
+  {%- comment -%}
+    Use optimized image snippet for better performance
+  {%- endcomment -%}
+  {% render 'optimized-image',
+    image: image,
+    width: image_width,
+    height: image_height,
+    class: image_class,
+    style: image_style,
+    alt: image_alt,
+    loading: image_loading
+  %}
 {% elsif text_fallback %}
   {{ text_fallback }}
 {% endif %}
